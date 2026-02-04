@@ -6,7 +6,7 @@
   <meta property="speed" label="Speed" type="number" min="0" max="100" default="40" />
   <meta property="dotSize" label="Scale" type="number" min="1" max="100" default="11" />
   <meta property="gap" label="Gap Scale" type="number" min="0" max="10" default="0" />
-  <meta property="particleColor" label="Particle Color" type="color" default="#003DA5" />
+  <meta property="particleColor" label="Particle Color" type="color" default="#001d4e" />
 </head>
 
 <body style="margin: 0; padding: 0">
@@ -406,7 +406,7 @@ for(var i=0; i<256; i++) {
   colorCycleSpeed = 30;
   let bgTime = 0;
   let particleHue = 0;
-  let particleColor = getMetaProperty('particleColor') || '#003DA5';
+  let particleColor = getMetaProperty('particleColor');
 
   function draw() {
               if (bgTime < 385) {
@@ -496,6 +496,7 @@ for(var i=0; i<256; i++) {
 }
 
   function render() {
+    particleColor = getMetaProperty('particleColor');
     noiseSpeed = 0.02 * (speed / 100);
     clear();
     draw();
