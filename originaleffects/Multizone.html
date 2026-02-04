@@ -1,0 +1,273 @@
+<head>
+  <title>Multizone</title>
+
+  <meta description="Choose some simple effects and use the multiple zones to perfectly color match your rgb devices.">
+  <meta publisher="Julian Lang">
+
+  <meta property="effectSpeed" label="Effect speed" type="number" default="20" min="1" max="100"/>
+  <meta property="leftrightsplit" label="Left Right Split" type="number" default="50" min="0" max="100"/>
+  <meta property="topdownsplit" label="Top Bottom Split" type="number" default="50" min="0" max="100"/>
+
+  <meta property="effectA" label="Left Effects Color 1" type="color" default="#a900ff" min="0" max="360"/>
+  <meta property="effectB" label="Left Effects Color 2" type="color" default="#00a0ff" min="0" max="360"/>
+
+  <meta property="effectLeftBig" label="Effect Left Big" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Alternate">
+  <meta property="effectLeftSmall1" label="Effect Left Small 1" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Static1">
+  <meta property="effectLeftSmall2" label="Effect Left Small 2" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Static2">
+
+  <meta property="effectC" label="Right Effects Color 1" type="color" default="#6e00ff" min="0" max="360"/>
+  <meta property="effectD" label="Right Effects Color 2" type="color" default="#006eff" min="0" max="360"/>
+
+  <meta property="effectRightBig" label="Effect Right Big" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Swirl">
+  <meta property="effectRightSmall1" label="Effect Right Small 1" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Static1">
+  <meta property="effectRightSmall2" label="Effect Right Small 2" type="combobox" values="Static1,Static2,Alternate,Wave,Swirl,Pulse,Shift,Rainbow,RainbowWave,RainbowSwirl" default="Static2">
+  
+  <meta property="staticA" label="Static 1" type="color" default="#ff8200" min="0" max="360"/>
+  <meta property="staticB" label="Static 2" type="color" default="#ffa000" min="0" max="360"/>
+  <meta property="staticC" label="Static 3" type="color" default="#ffe100" min="0" max="360"/>
+  <meta property="staticD" label="Static 4" type="color" default="#0096ff" min="0" max="360"/>
+  <meta property="staticE" label="Static 5" type="color" default="#d700ff" min="0" max="360"/>
+
+</head>
+
+<body style="margin: 0; padding: 0;">
+  <canvas id="exCanvas" width="320" height="200">
+  </canvas>
+</body>
+
+<script>
+  console.clear();
+
+  // Get the canvas element from the DOM
+  var c = document.getElementById("exCanvas");
+  var ctx = c.getContext("2d");
+  const width = 320;
+  const height = 200;
+
+  ctx.fillStyle = 'black';
+  ctx.fillRect(0, 0, width, height);
+
+  function HexToRgb(hex) {  
+      var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);  
+      var colors = [];  
+      colors[0] = parseInt(result[1], 16);  
+      colors[1] = parseInt(result[2], 16);  
+      colors[2] = parseInt(result[3], 16);  
+
+      return colors;  
+  }
+
+  function blendColors(colorA, colorB, amount) {
+      var rgbA = HexToRgb(colorA);
+      var rgbB = HexToRgb(colorB);
+      const r = Math.round(rgbA[0] + (rgbB[0] - rgbA[0]) * amount).toString(16).padStart(2, '0');
+      const g = Math.round(rgbA[1] + (rgbB[1] - rgbA[1]) * amount).toString(16).padStart(2, '0');
+      const b = Math.round(rgbA[2] + (rgbB[2] - rgbA[2]) * amount).toString(16).padStart(2, '0');
+
+      return '#' + r + g + b;
+  }
+
+  function drawEffect(effectChosen, colorA, colorB, speed, xpos, ypos, scaleX, scaleY) {
+    
+    ctx.save();
+    ctx.translate(Math.floor(xpos), Math.floor(ypos));
+    ctx.scale(scaleX, scaleY);
+
+    switch(effectChosen)
+    {
+        case "Alternate":
+            // Interpolation parameters
+            const timeatmax = 0.5; // = time percentage spent at maximum color; interpolation fills the rest of the time
+            var timefloat = ((performance.now()*speed/2) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 2 second
+            var interpol = 1; // valid for timefloat < timeatmax / 2
+            if (0.5 + timeatmax/2 < timefloat){
+                interpol = Math.cos(2*Math.PI*(timefloat-timeatmax/2-0.5)/(1-timeatmax)+Math.PI) / 2 + 0.5;
+
+            } else if (0.5 < timefloat){
+                interpol = 0;
+
+            } else if (timeatmax/2 < timefloat){
+                interpol = Math.cos(2*Math.PI*(timefloat-timeatmax/2)/(1-timeatmax)) / 2 + 0.5;
+            }
+            
+            ctx.fillStyle = blendColors(colorA, colorB, interpol);
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Wave":
+            // Interpolation parameters
+            var wave_thickness = 0.5; // how thick the interoplation region of the wave is
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 3 second
+            
+            var grd = ctx.createLinearGradient(-width*(1-timefloat), 0, width/2+width*timefloat, 0);
+            grd.addColorStop(0, colorA);
+            grd.addColorStop(1/3 - wave_thickness/3, colorA);
+            grd.addColorStop(1/3, colorB);
+            grd.addColorStop(2/3 - wave_thickness/3, colorB);
+            grd.addColorStop(2/3, colorA);
+            grd.addColorStop(1 - wave_thickness/3, colorA);
+            grd.addColorStop(1, colorB);
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Swirl":
+            // Interpolation parameters
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 3 second
+            
+            const halfDiag = Math.sqrt(width*width+height*height)/4;
+            const diagScale = 0.3;
+            var grd = ctx.createLinearGradient(
+                width/4  + halfDiag*diagScale*Math.cos(2*Math.PI*timefloat),
+                height/4 + halfDiag*diagScale*Math.sin(2*Math.PI*timefloat),
+                width/4  - halfDiag*diagScale*Math.cos(2*Math.PI*timefloat),
+                height/4 - halfDiag*diagScale*Math.sin(2*Math.PI*timefloat));
+            grd.addColorStop(0, colorA);
+            grd.addColorStop(1, colorB);
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Pulse":
+            // Interpolation parameters
+            const pulse_thickness = 0.3; // how thick the interoplation region of the wave is
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 3 second
+            
+            var grd = ctx.createRadialGradient(width/4, height/4, 0, width/4, height/4, 0.8*width/2); // just needs to be big enough
+            if(2*timefloat < 1 - pulse_thickness) {
+                grd.addColorStop(0, colorA);
+                grd.addColorStop(2*timefloat, colorA);
+                grd.addColorStop(2*timefloat+pulse_thickness, colorB);
+                grd.addColorStop(1, colorB);
+            } else if(2*timefloat < 1) {
+                let tempCol = blendColors(colorB, colorA, 1-2*timefloat);
+                grd.addColorStop(0, tempCol);
+                grd.addColorStop(2*timefloat-(1-pulse_thickness), colorA);
+                grd.addColorStop(1, colorA);
+            } else if(2*timefloat < 2 - pulse_thickness) {
+                grd.addColorStop(0, colorB);
+                grd.addColorStop(2*timefloat-1, colorB);
+                grd.addColorStop(2*timefloat-1+pulse_thickness, colorA);
+                grd.addColorStop(1, colorA);
+            } else {
+                let tempCol = blendColors(colorA, colorB, 2-2*timefloat);
+                grd.addColorStop(0, tempCol);
+                grd.addColorStop(2*timefloat-1-(1-pulse_thickness), colorB);
+                grd.addColorStop(1, colorB);
+            }
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Shift":
+            // Interpolation parameters
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 3 second
+            
+            if (timefloat < 0.1) {
+                ctx.fillStyle = colorB;
+                ctx.fillRect(0, 0, width/2, height/2);
+
+            } else if (timefloat < 0.5) {
+            ctx.fillStyle = colorA;
+            ctx.fillRect(0, 0, width/2*(timefloat - 0.1)/0.4, height/2);
+            ctx.fillStyle = colorB;
+            ctx.fillRect(width/2*(timefloat - 0.1)/0.4, 0, width/2*(1 - (timefloat - 0.1)/0.4), height/2);
+            } else if (timefloat < 0.6) {
+                ctx.fillStyle = colorA;
+                ctx.fillRect(0, 0, width/2, height/2);
+            } else {
+            ctx.fillStyle = colorA;
+            ctx.fillRect(0, 0, width/2*(1 - (timefloat-0.6)/0.4), height/2);
+            ctx.fillStyle = colorB;
+            ctx.fillRect(width/2*(1 - (timefloat - 0.6)/0.4), 0, width/2*(timefloat - 0.6)/0.4, height/2);
+            }
+            break;
+        case "Static1":
+            ctx.fillStyle = colorA;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Static2":
+            ctx.fillStyle = colorB;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "Rainbow":
+            var timefloat = ((performance.now()*speed/2) % 100000) / 100000.0; // number between 0 and 1; at max speed goes from 0 to 1 in 2 second
+            var hue = timefloat*360;
+            ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+            ctx.fillRect(0, 0, width/2, height/2);
+            break;
+        case "RainbowWave":
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // 3 seconds
+            for(let i = 0; i < width/2; i++)
+            {
+                ctx.fillStyle = `hsl(${((timefloat - i/width)*360)%360}, 100%, 50%)`;
+                if(i < width/2 - 1)
+                    ctx.fillRect(i, 0, 1.5, height/2);
+                else
+                    ctx.fillRect(i, 0, 1, height/2);
+            }
+            break;
+        case "RainbowSwirl":
+            var timefloat = ((performance.now()*speed/3) % 100000) / 100000.0; // 3 seconds
+            let boundRec = new Path2D();
+            boundRec.rect(0, 0, width/2, height/2);
+            ctx.clip(boundRec);
+
+            var subsect = 120;
+            for(let i = 0; i < subsect; i++)
+            {
+                ctx.fillStyle = `hsl(${((timefloat - i/subsect)*360)%360}, 100%, 50%)`;
+                let arc = new Path2D();
+                arc.moveTo(width/4, height/4);
+                arc.arc(width/4, height/4, width+height, i*2*Math.PI/subsect, (i+1)*2*Math.PI/subsect);
+                arc.closePath();
+                ctx.fill(arc);
+            }
+            break;
+        default:
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, width/2, height/2);
+            console.log("Tell the developer he forgot to implement a color mode! smh");
+    }
+
+    ctx.restore();
+  }
+
+  function update(){
+      
+    if(leftrightsplit > 0)
+    {
+        if(topdownsplit > 0)
+            drawEffect(effectLeftBig, effectA, effectB, effectSpeed, 0, 0, leftrightsplit/50, topdownsplit/50);
+        
+        if(topdownsplit < 100)
+        {
+            drawEffect(effectLeftSmall1, effectA, effectB, effectSpeed, 0, height/2*topdownsplit/50, leftrightsplit/100, 1 - topdownsplit/100);
+            drawEffect(effectLeftSmall2, effectA, effectB, effectSpeed, 0, height/2*(1 + topdownsplit/100), leftrightsplit/100, 1 - topdownsplit/100);
+
+            drawEffect(effectRightSmall1, effectC, effectD, effectSpeed, width/4*leftrightsplit/50, height/2*topdownsplit/50, leftrightsplit/100, 1 - topdownsplit/100);
+            drawEffect(effectRightSmall2, effectC, effectD, effectSpeed, width/4*leftrightsplit/50, height/2*(1 + topdownsplit/100), leftrightsplit/100, 1 - topdownsplit/100);
+        }
+        }
+        if(leftrightsplit < 100)
+        {
+        if(topdownsplit > 0)
+            drawEffect(effectRightBig, effectC, effectD, effectSpeed, width/2*leftrightsplit/50, 0, 2 - leftrightsplit/50, topdownsplit/50);
+
+        if(topdownsplit < 100)
+        {
+            ctx.fillStyle = staticA;
+            ctx.fillRect(width/2*leftrightsplit/50, height/2*topdownsplit/50, width/2*(1 - leftrightsplit/100), height/2*(1 - topdownsplit/100));
+            ctx.fillStyle = staticB;
+            ctx.fillRect(width/2*(1 + leftrightsplit/100), height/2*topdownsplit/50, width/2*(1 - leftrightsplit/100), height/2*(1 - topdownsplit/100));
+
+            ctx.fillStyle = staticC;
+            ctx.fillRect(width/2*leftrightsplit/50, height/2*(1 + topdownsplit/100), width*(1 - leftrightsplit/100), height/6*(1 - topdownsplit/100));
+            ctx.fillStyle = staticD;
+            ctx.fillRect(width/2*leftrightsplit/50, height/3*(2 + topdownsplit/100), width*(1 - leftrightsplit/100), height/6*(1 - topdownsplit/100));
+            ctx.fillStyle = staticE;
+            ctx.fillRect(width/2*leftrightsplit/50, height/6*(5 + topdownsplit/100), width*(1 - leftrightsplit/100), height/6*(1 - topdownsplit/100));
+        }
+    }
+    
+    window.requestAnimationFrame(update);
+  }
+
+  window.requestAnimationFrame(update);
+</script>
